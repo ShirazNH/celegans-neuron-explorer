@@ -6,6 +6,9 @@ functional.py and expression.py.
 
 import csv
 import io
+import sys
+import threading
+import webbrowser
 
 from flask import Flask, Response, abort, redirect, render_template, request, url_for
 
@@ -138,6 +141,12 @@ def main():
     functional = Functional(download.FUNCTIONAL_FILE, wiring.all_names())
     expression = Expression(download.EXPRESSION_FILE)
     app = create_app(wiring, functional, expression)
+    url = "http://127.0.0.1:5000"
+    print(f"\nReady: open {url} in your browser.")
+    print("Keep this window open while you use the app. Press Ctrl+C here to stop it.\n", flush=True)
+    if "--no-browser" not in sys.argv:
+        # Open the browser a moment after the server starts.
+        threading.Timer(1.5, webbrowser.open, args=[url]).start()
     app.run(host="127.0.0.1", port=5000)
 
 
