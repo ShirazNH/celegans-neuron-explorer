@@ -14,3 +14,9 @@ def data_files():
 def wiring():
     from wiring import Wiring
     return Wiring(download.WIRING_FILE)
+
+
+@pytest.fixture(scope="session")
+def functional(wiring):
+    from functional import Functional
+    return Functional(download.FUNCTIONAL_FILE, wiring.all_names())
