@@ -8,11 +8,15 @@
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="{{ url_for('index') }}"><i>C. elegans</i> Neuron Explorer</a>
-    <form action="{{ url_for('index') }}" method="get" class="search">
-      <input name="q" placeholder="Neuron or class, e.g. AVAL or AVA" value="{{ query or '' }}" aria-label="Neuron or class">
-      <button type="submit">Search</button>
-    </form>
+    <div class="top-inner">
+      <a class="brand" href="{{ url_for('index') }}"><i>C. elegans</i> Neuron Explorer</a>
+      {% block header_search %}
+      <form action="{{ url_for('index') }}" method="get" class="search" role="search">
+        <input name="q" placeholder="Search a neuron or class, e.g. AVAL or AVA" value="{{ query or '' }}" aria-label="Neuron or class">
+        <button type="submit">Search</button>
+      </form>
+      {% endblock %}
+    </div>
   </header>
   <main>
     {% block content %}{% endblock %}

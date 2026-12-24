@@ -19,8 +19,10 @@ def read_csv(client, url):
     return list(csv.DictReader(io.StringIO(response.get_data(as_text=True))))
 
 
-def test_home_page(client):
-    assert "Search for a neuron" in page(client, "/")
+def test_home_page_has_big_search(client):
+    html = page(client, "/")
+    assert "Find a neuron" in html
+    assert 'class="hero"' in html and 'name="q"' in html
 
 
 def test_search_neuron_redirects_to_its_page(client):
@@ -121,3 +123,24 @@ def test_expression_csv(client):
 def test_bad_csv_requests_are_404(client):
     assert client.get("/neuron/AVAL/nonsense.csv").status_code == 404
     assert client.get("/neuron/AVAL/expression-AVB.csv").status_code == 404
+
+
+def test_availability_box(client):
+    html = page(client, "/neuron/AVAL")
+    assert "Data available for AVAL" in html
+    assert "✓ Yes, class AVA" in html
+    male_only = page(client, "/neuron/CEMDL")
+    assert male_only.count("✗ Not in this dataset") == 3  # hermaphrodite wiring, expression, functional
+
+
+def test_overlap_section(client):
+    html = page(client, "/neuron/AVAL")
+    assert 'id="overlap"' in html
+    assert "AVAL → other neurons" in html and "Other neurons → AVAL" in html
+    assert "Both: AVEL" in html  # hover text of the overlap region
+    assert "AWCON left out" in html
+
+
+def test_overlap_not_available_explains_why(client):
+    html = page(client, "/neuron/CEMDL")
+    assert "Not shown: CEMDL is not in the hermaphrodite wiring data." in html

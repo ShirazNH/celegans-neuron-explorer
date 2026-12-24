@@ -16,6 +16,7 @@ import download
 from expression import Expression
 from functional import Functional
 from names import class_members, find_neurons
+from overlap import overlap
 from wiring import SEXES, Wiring
 
 STATUS_ORDER = {"significant": 0, "not significant": 1, "tested, no q-value": 2}
@@ -86,6 +87,8 @@ def create_app(wiring, functional, expression):
             "responding": sorted_responses(functional.responses(name, "responding")),
             "classes": classes,
             "genes": {c: expression.genes_in_class(c) for c in classes},
+            "overlap_down": overlap(wiring, functional, name, "stimulated"),
+            "overlap_up": overlap(wiring, functional, name, "responding"),
         }
 
     def graph_data(name, comparison):

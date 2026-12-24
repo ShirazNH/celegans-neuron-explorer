@@ -1,18 +1,32 @@
 {% extends "layout.html" %}
+{% block header_search %}{% if query %}{{ super() }}{% endif %}{% endblock %}
 {% block content %}
 {% if not query %}
-  <h1>Search for a neuron</h1>
-  <p>Type a neuron name (<a href="{{ url_for('index', q='AVAL') }}">AVAL</a>)
-     or a class (<a href="{{ url_for('index', q='AVA') }}">AVA</a>) to see its wiring in both sexes,
-     its gene expression and its functional connectivity on one page.</p>
+  <section class="hero">
+    <h1>Find a neuron</h1>
+    <p>See its wiring in both sexes, its gene expression and its functional connectivity on one page.</p>
+    <form action="{{ url_for('index') }}" method="get" class="search" role="search">
+      <input name="q" placeholder="Neuron or class, e.g. AVAL or AVA" aria-label="Neuron or class" autofocus>
+      <button type="submit">Search</button>
+    </form>
+    <div class="examples">Try:
+      {% for example in ["AVAL", "AVA", "ASHL", "RIML", "DA05", "CEMDL"] %}
+        <a class="chip" href="{{ url_for('index', q=example) }}">{{ example }}</a>
+      {% endfor %}
+    </div>
+  </section>
 {% elif matches %}
-  <h1>{{ matches|length }} neurons match “{{ query }}”</h1>
-  <ul class="pick">
-    {% for name in matches %}<li><a href="{{ url_for('neuron_page', name=name) }}">{{ name }}</a></li>{% endfor %}
-  </ul>
+  <div class="card">
+    <h1>{{ matches|length }} neurons match “{{ query }}”</h1>
+    <ul class="pick">
+      {% for name in matches %}<li><a href="{{ url_for('neuron_page', name=name) }}">{{ name }}</a></li>{% endfor %}
+    </ul>
+  </div>
 {% else %}
-  <h1>No neuron called “{{ query }}”</h1>
-  <p>Check the spelling. Names follow the wiring data (Cook et al. 2019), for example
-     <code>DA05</code> rather than <code>DA5</code>.</p>
+  <div class="card">
+    <h1>No neuron called “{{ query }}”</h1>
+    <p>Check the spelling. Names follow the wiring data (Cook et al. 2019), for example
+       <code>DA05</code> or <code>AVAL</code>.</p>
+  </div>
 {% endif %}
 {% endblock %}

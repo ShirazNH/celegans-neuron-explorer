@@ -14,7 +14,7 @@
 
   // Fixed circle positions: the centre neuron in the middle, partners around it.
   const partners = data.nodes.filter(n => !n.center);
-  const radius = Math.max(160, partners.length * 9);
+  const radius = Math.max(170, partners.length * 11);
   const position = {};
   data.nodes.forEach(n => { if (n.center) position[n.id] = { x: 0, y: 0 }; });
   partners.forEach((n, i) => {
@@ -39,12 +39,12 @@
       layout: { name: "preset", fit: true, padding: 30 },
       style: [
         { selector: "node", style: {
-            "label": "data(label)", "font-size": 10, "color": color("--text"),
+            "label": "data(label)", "font-size": 13, "color": color("--text"),
             "text-valign": "center", "text-halign": "center",
-            "width": 34, "height": 34, "background-color": color("--surface-2"),
+            "width": 44, "height": 44, "background-color": color("--card"),
             "border-width": 1.5, "border-color": color("--text-2") } },
         { selector: "node[center = 'yes']", style: {
-            "width": 50, "height": 50, "font-weight": "bold", "border-width": 3, "border-color": color("--text") } },
+            "width": 62, "height": 62, "font-size": 15, "font-weight": "bold", "border-width": 3, "border-color": color("--text") } },
         { selector: "node[present = 'no']", style: {
             "border-style": "dashed", "border-color": color("--absent"), "color": color("--absent"),
             "background-opacity": 0 } },
