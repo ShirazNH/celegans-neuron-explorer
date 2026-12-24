@@ -26,3 +26,11 @@ def functional(wiring):
 def expression():
     from expression import Expression
     return Expression(download.EXPRESSION_FILE)
+
+
+@pytest.fixture(scope="session")
+def client(wiring, functional, expression):
+    from app import create_app
+    app = create_app(wiring, functional, expression)
+    app.testing = True
+    return app.test_client()

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}C. elegans Neuron Explorer{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="{{ url_for('index') }}"><i>C. elegans</i> Neuron Explorer</a>
+    <form action="{{ url_for('index') }}" method="get" class="search">
+      <input name="q" placeholder="Neuron or class, e.g. AVAL or AVA" value="{{ query or '' }}" aria-label="Neuron or class">
+      <button type="submit">Search</button>
+    </form>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>
+    Data: Cook et al. 2019 (wiring), Randi et al. 2023 (functional connectivity),
+    CeNGEN L4, Taylor et al. 2021 (gene expression). Please cite the original papers.
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

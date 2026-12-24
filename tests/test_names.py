@@ -53,3 +53,20 @@ def test_cengen_classes():
 
 def test_cengen_unmeasured_neuron_gives_empty_list():
     assert to_cengen("CEMDL", CENGEN) == []
+
+
+def test_class_members(wiring):
+    from names import class_members
+    names = wiring.all_names()
+    assert class_members("AVAL", names) == ["AVAL", "AVAR"]
+    assert class_members("AVDL", names) == ["AVDL", "AVDR"]   # AVD, not "AV"
+    assert class_members("AVL", names) == ["AVL"]             # a single neuron
+    assert len(class_members("AS10", names)) == 11            # AS01..AS11
+    assert class_members("CEPDL", names) == ["CEPDL", "CEPDR", "CEPVL", "CEPVR"]
+    assert len(class_members("RMDDL", names)) == 6
+    assert class_members("I3", names) == ["I3"]
+
+
+def test_find_accepts_name_without_leading_zero():
+    assert find_neurons("DA5", KNOWN) == ["DA05"]
+    assert find_neurons("da05", KNOWN) == ["DA05"]

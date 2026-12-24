@@ -1,0 +1,176 @@
+{% extends "layout.html" %}
+{% set sex_label = {"hermaphrodite": "Hermaphrodite", "male": "Male"} %}
+{% set direction_label = {"out": "Sends chemical synapses to", "in": "Receives chemical synapses from", "gap": "Gap junctions with"} %}
+
+{% macro cell(value) -%}
+  {%- if value is none -%}<td class="missing" title="One of the two cells is not in this sex's data">not in data</td>
+  {%- else -%}<td class="num">{{ value }}</td>{%- endif -%}
+{%- endmacro %}
+
+{% macro fmt_q(q) -%}{% if q is none %}–{% elif q < 0.001 %}{{ "%.1e"|format(q) }}{% else %}{{ "%.3f"|format(q) }}{% endif %}{%- endmacro %}
+
+{% macro responses_block(results, role) %}
+  {% if not results %}
+    <p class="note">{{ name }} was not in the functional connectivity experiment, so this was not measured.</p>
+  {% endif %}
+  {% for result in results %}
+    {% if results|length > 1 %}<h4>Recorded as {{ result.recorded_as }}</h4>{% endif %}
+    <p class="summary">
+      {% if role == "stimulated" %}Stimulating {{ result.recorded_as }}:{% else %}{{ result.recorded_as }} responding:{% endif %}
+      <strong>{{ result.significant }}</strong> significant responses (q &lt; 0.05)
+      among <strong>{{ result.tested }}</strong> tested neurons.
+      {{ result.untested|length }} neurons were not tested.
+      <a href="{{ url_for('download_csv', name=name, table='functional-' + role) }}">Download CSV</a>
+    </p>
+    <div class="scroll">
+    <table>
+      <thead><tr>
+        <th>{% if role == "stimulated" %}Responding neuron{% else %}Stimulated neuron{% endif %}</th>
+        <th>Result</th><th class="num">q</th><th class="num">Mean ΔF/F</th><th class="num">Trials</th>
+      </tr></thead>
+      <tbody>
+      {% for r in result.tested_rows %}
+        <tr class="{{ 'sig' if r.status == 'significant' else '' }}">
+          <td><a href="{{ url_for('neuron_page', name=r.partner) if r.partner in all_names else '#' }}">{{ r.partner }}</a></td>
+          <td>{{ r.status }}</td>
+          <td class="num">{{ fmt_q(r.q) }}</td>
+          <td class="num">{{ "%.3f"|format(r.dff) if r.dff is not none else "–" }}</td>
+          <td class="num">{{ r.trials }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% if result.untested %}
+      <details><summary>Not tested ({{ result.untested|length }})</summary>
+        <p class="names">{{ result.untested|join(", ") }}</p></details>
+    {% endif %}
+  {% endfor %}
+{% endmacro %}
+
+{% block title %}{{ name }} · C. elegans Neuron Explorer{% endblock %}
+
+{% block content %}
+<h1>{{ name }}</h1>
+<p class="badges">
+  {% for sex in present %}
+    <span class="badge {{ 'yes' if present[sex] else 'no' }}">{{ sex_label[sex] }}: {{ "in wiring data" if present[sex] else "not in wiring data" }}</span>
+  {% endfor %}
+</p>
+{% if class_members|length > 1 %}
+  <p>Same class:
+    {% for m in class_members %}{% if m == name %}<strong>{{ m }}</strong>{% else %}<a href="{{ url_for('neuron_page', name=m) }}">{{ m }}</a>{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
+  </p>
+{% endif %}
+{% if name in ("AWCL", "AWCR") %}
+  <p class="note">AWCL and AWCR appear as AWC ON and AWC OFF in the functional and expression data.
+     Which side is ON varies between animals, so both are shown.</p>
+{% endif %}
+
+<section id="connectivity">
+  <h2>Connectivity</h2>
+  <p class="legend">
+    <span class="key out"></span> sends chemical synapses (arrow out)
+    <span class="key in"></span> receives chemical synapses (arrow in)
+    <span class="key gap"></span> gap junction (dashed)
+    <span class="key absent"></span> cell not in this sex's data.
+    Line width grows with the number of EM sections. Click a neuron to open it.
+  </p>
+  <label class="slider">Hide connections weaker than
+    <input type="range" id="min-weight" min="1" max="20" value="1"> <output id="min-weight-value">1</output>
+  </label>
+  <div class="maps">
+    {% for sex in present %}
+      <div class="map-box">
+        <h3>{{ sex_label[sex] }}</h3>
+        {% if not present[sex] %}
+          <p class="note">{{ name }} is not in the {{ sex }} wiring data.</p>
+        {% endif %}
+        <div class="map" id="map-{{ sex }}" data-sex="{{ sex }}"></div>
+      </div>
+    {% endfor %}
+  </div>
+
+  <h3>Partners in both sexes <a class="small" href="{{ url_for('download_csv', name=name, table='wiring') }}">Download CSV</a></h3>
+  <p class="note">Numbers are EM serial sections of contact. 0 means no synapse was seen;
+     “not in data” means one of the two cells is not in that sex's data, so the pair was not measured.</p>
+  {% if not comparison %}<p>No connections found.</p>{% endif %}
+  {% for direction in ("out", "in", "gap") %}
+    {% set rows = comparison|selectattr("direction", "equalto", direction)|list %}
+    {% if rows %}
+      <h4>{{ direction_label[direction] }} ({{ rows|length }})</h4>
+      <div class="scroll">
+      <table class="compare">
+        <thead><tr><th>Partner</th><th class="num">Hermaphrodite</th><th class="num">Male</th></tr></thead>
+        <tbody>
+        {% for r in rows %}
+          <tr><td><a href="{{ url_for('neuron_page', name=r.partner) }}">{{ r.partner }}</a></td>{{ cell(r.hermaphrodite) }}{{ cell(r.male) }}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% endif %}
+  {% endfor %}
+</section>
+
+<section id="expression">
+  <h2>Gene expression <span class="scope">CeNGEN L4, hermaphrodite only</span></h2>
+  {% if not classes %}
+    <p class="note">{{ name }} is not in CeNGEN, so its expression was not measured
+      {%- if not present.hermaphrodite %} (CeNGEN covers hermaphrodites only){% endif %}.</p>
+  {% else %}
+    <form method="get" action="#expression" class="gene-search">
+      <input name="gene" value="{{ gene_query }}" placeholder="Search a gene, e.g. flp-18" aria-label="Gene name">
+      <button type="submit">Search gene</button>
+    </form>
+    {% if gene_results %}
+      {% if not gene_results.genes %}
+        <p class="note">No gene in CeNGEN matches “{{ gene_query }}”.</p>
+      {% else %}
+        <table>
+          <thead><tr><th>Gene</th>{% for c in classes %}<th class="num">In {{ c }}</th>{% endfor %}<th>Highest classes</th></tr></thead>
+          <tbody>
+          {% for g in gene_results.genes %}
+            <tr><td>{{ g.gene }}</td>
+              {% for c in classes %}<td class="num">{{ "%.1f"|format(g["values"][c]) if g["values"][c] > 0 else "0 (not detected)" }}</td>{% endfor %}
+              <td>{% for t in g.top %}{{ t["class"] }} ({{ "%.0f"|format(t.expression) }}){% if not loop.last %}, {% endif %}{% endfor %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    {% endif %}
+    {% for c in classes %}
+      {% set class_genes = genes[c] %}
+      <h3>Class {{ c }}: {{ class_genes|length }} genes detected
+        <a class="small" href="{{ url_for('download_csv', name=name, table='expression-' + c) }}">Download CSV</a></h3>
+      <p class="note">Showing the 50 highest. Values are CeNGEN medium-threshold (2) expression; genes below the threshold are not listed.</p>
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Gene</th><th>WormBase ID</th><th class="num">Expression</th></tr></thead>
+        <tbody>
+        {% for g in class_genes[:50] %}
+          <tr><td>{{ g.gene }}</td><td>{{ g.wormbase_id }}</td><td class="num">{{ "%.1f"|format(g.expression) }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    {% endfor %}
+  {% endif %}
+</section>
+
+<section id="functional">
+  <h2>Functional connectivity <span class="scope">Randi et al. 2023, hermaphrodite only</span></h2>
+  <p class="note">There are no functional connectivity data for males.</p>
+  <h3>When {{ name }} is stimulated, which neurons respond?</h3>
+  {{ responses_block(stimulated, "stimulated") }}
+  <h3>Which stimulated neurons make {{ name }} respond?</h3>
+  {{ responses_block(responding, "responding") }}
+</section>
+
+<script id="graph-data" type="application/json">{{ graph|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/cytoscape@3.30.2/dist/cytoscape.min.js"></script>
+<script src="{{ url_for('static', filename='maps.js') }}"></script>
+{% endblock %}

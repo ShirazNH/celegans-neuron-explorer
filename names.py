@@ -30,7 +30,8 @@ def find_neurons(query, known_names):
     nothing matches.
     """
     query = query.strip()
-    by_upper = {name.upper(): name for name in known_names}
+    by_upper = {to_functional(name)[0].upper(): name for name in known_names}  # DA5 -> DA05
+    by_upper.update({name.upper(): name for name in known_names})
     if query.upper() in by_upper:
         return [by_upper[query.upper()]]
     members = [
@@ -39,6 +40,34 @@ def find_neurons(query, known_names):
         and _MEMBER_SUFFIX.match(name[len(query):].upper())
     ]
     return sorted(members) if query else []
+
+
+def class_members(name, known_names):
+    """All neurons in the same class as `name` (AVAL -> [AVAL, AVAR]).
+
+    Tries removing a side (L/R), a position (D/V), both, or a number from
+    the end of the name, and keeps the shortest class that still
+    contains this neuron and at least one other. A side or position is
+    only removed when the mirror neuron exists (AVAL needs AVAR, CEPDL
+    needs CEPVL), so AVL is not grouped with AVDL.
+    """
+    known = set(known_names)
+    swap = {"L": "R", "R": "L", "D": "V", "V": "D"}
+    prefixes = []
+    if name[-1:] in "LR" and name[:-1] + swap[name[-1]] in known:
+        prefixes.append(name[:-1])
+    if re.search(r"[DV][LR]$", name) and name[:-2] + swap[name[-2]] + name[-1] in known:
+        prefixes.append(name[:-2])
+    if name[-1:] in "DV" and name[:-1] + swap[name[-1]] in known:
+        prefixes.append(name[:-1])
+    if re.search(r"\d$", name):
+        prefixes.append(re.sub(r"\d+$", "", name))
+    best = [name]
+    for prefix in sorted(set(prefixes), key=len, reverse=True):
+        members = find_neurons(prefix, known_names) if len(prefix) >= 2 else []
+        if name in members and len(members) > 1:
+            best = members
+    return best
 
 
 def to_functional(wiring_name):

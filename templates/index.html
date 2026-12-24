@@ -1,0 +1,18 @@
+{% extends "layout.html" %}
+{% block content %}
+{% if not query %}
+  <h1>Search for a neuron</h1>
+  <p>Type a neuron name (<a href="{{ url_for('index', q='AVAL') }}">AVAL</a>)
+     or a class (<a href="{{ url_for('index', q='AVA') }}">AVA</a>) to see its wiring in both sexes,
+     its gene expression and its functional connectivity on one page.</p>
+{% elif matches %}
+  <h1>{{ matches|length }} neurons match “{{ query }}”</h1>
+  <ul class="pick">
+    {% for name in matches %}<li><a href="{{ url_for('neuron_page', name=name) }}">{{ name }}</a></li>{% endfor %}
+  </ul>
+{% else %}
+  <h1>No neuron called “{{ query }}”</h1>
+  <p>Check the spelling. Names follow the wiring data (Cook et al. 2019), for example
+     <code>DA05</code> rather than <code>DA5</code>.</p>
+{% endif %}
+{% endblock %}
