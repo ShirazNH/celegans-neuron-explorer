@@ -20,3 +20,9 @@ def wiring():
 def functional(wiring):
     from functional import Functional
     return Functional(download.FUNCTIONAL_FILE, wiring.all_names())
+
+
+@pytest.fixture(scope="session")
+def expression():
+    from expression import Expression
+    return Expression(download.EXPRESSION_FILE)
