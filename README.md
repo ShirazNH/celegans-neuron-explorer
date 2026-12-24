@@ -2,7 +2,7 @@
 
 Search for a *C. elegans* neuron and see its wiring, gene expression and functional connectivity on one page, for both sexes.
 
-> **Status:** proposal, not implemented yet.
+> **Status:** first working version. Planned next: expression in both sexes (see Data).
 
 ## What does it do?
 
@@ -31,7 +31,11 @@ python app.py
 
 Then open <http://127.0.0.1:5000>. The first run downloads the data (about 36 MB) automatically.
 
+The data files are saved in `data/` (not tracked by git). To download them without starting the app: `python download.py`.
+
 To run the tests: `pytest`
+
+In the downloaded CSV files, `NA` means not measured; it is never written as 0.
 
 ## Data
 
