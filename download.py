@@ -12,13 +12,15 @@ DATA_DIR = Path(__file__).parent / "data"
 
 CONNECTOME = "https://raw.githubusercontent.com/openworm/ConnectomeToolbox/main/cect/data/"
 ATLAS = "https://raw.githubusercontent.com/francescorandi/wormneuroatlas/main/wormneuroatlas/data/"
+CENGEN = "https://cengen.org/storage/"
 
 # local file name -> download address
 FILES = {
     "SI 5 Connectome adjacency matrices, corrected July 2020.xlsx":
         CONNECTOME + "SI%205%20Connectome%20adjacency%20matrices%2C%20corrected%20July%202020.xlsx",
     "funatlas.h5": ATLAS + "funatlas.h5",
-    "cengen_021821_medium_threshold2.csv": ATLAS + "cengen_021821_medium_threshold2.csv",
+    # Straight from the CeNGEN website (the same file is also in wormneuroatlas).
+    "cengen_021821_medium_threshold2.csv": CENGEN + "021821_medium_threshold2.csv",
 }
 
 WIRING_FILE = DATA_DIR / "SI 5 Connectome adjacency matrices, corrected July 2020.xlsx"
